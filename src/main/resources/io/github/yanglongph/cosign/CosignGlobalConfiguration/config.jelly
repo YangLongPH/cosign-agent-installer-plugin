@@ -1,0 +1,32 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+  <f:section title="Cosign Agent Installer">
+    <f:entry field="enabled" title="Install cosign on agents">
+      <f:checkbox default="true"/>
+    </f:entry>
+    <f:entry field="version" title="Version">
+      <f:textbox default="v3.1.7"/>
+    </f:entry>
+    <f:entry field="checksums" title="SHA256 checksums" description="Lines '&lt;sha256&gt;  &lt;asset&gt;' as in cosign_checksums.txt. Only listed assets (cosign-linux-amd64, cosign-linux-arm64, cosign-windows-amd64.exe, ...) are installed.">
+      <f:textarea/>
+    </f:entry>
+    <f:entry field="downloadUrl" title="Download URL (controller only)" description="{version} and {asset} are replaced. Fetched once by the controller through the Jenkins proxy settings; point it at an internal mirror (Nexus raw, Harbor, file://) for an air-gapped setup, or pre-place the file in $JENKINS_HOME/cosign-agent-installer/&lt;version&gt;/.">
+      <f:textbox/>
+    </f:entry>
+    <f:entry field="installDir" title="Install directory" description="Relative to the agent root directory. Real binary in &lt;dir&gt;/&lt;version&gt;/, wrapper in &lt;dir&gt;/bin (added to PATH).">
+      <f:textbox default="tools/cosign"/>
+    </f:entry>
+    <f:entry field="labelExpression" title="Restrict to nodes matching">
+      <f:textbox/>
+    </f:entry>
+    <f:entry field="tlogMode" title="Sigstore (Rekor/TSA) mode">
+      <f:select/>
+    </f:entry>
+    <f:entry field="httpsProxy" title="HTTPS proxy for cosign" description="Optional; only used when the build environment has no HTTPS_PROXY.">
+      <f:textbox/>
+    </f:entry>
+    <f:entry field="noProxy" title="NO_PROXY for cosign">
+      <f:textbox/>
+    </f:entry>
+  </f:section>
+</j:jelly>

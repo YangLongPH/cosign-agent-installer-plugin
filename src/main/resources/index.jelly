@@ -1,0 +1,2 @@
+<?jelly escape-by-default='true'?>
+<div>Installs a pinned, sha256-verified cosign on every agent when it connects, served by the controller (agents need no Internet).</div>
