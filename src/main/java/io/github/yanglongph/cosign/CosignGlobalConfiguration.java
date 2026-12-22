@@ -55,6 +55,15 @@ public class CosignGlobalConfiguration extends GlobalConfiguration {
     private String noProxy = "";
     private TlogMode tlogMode = TlogMode.AUTO;
 
+    // Signing key in Vault/OpenBao transit (withCosignTransit step). Off until explicitly enabled.
+    private boolean transitEnabled = false;
+    private String vaultAddr = "";
+    private String transitPath = "transit";
+    private String transitKey = "cosign";
+    private String authPath = "auth/approle";
+    private String roleId = "";
+    private String secretIdCredentialsId = "";
+
     public CosignGlobalConfiguration() {
         load();
     }
@@ -187,6 +196,87 @@ public class CosignGlobalConfiguration extends GlobalConfiguration {
     @DataBoundSetter
     public void setTlogMode(TlogMode tlogMode) {
         this.tlogMode = tlogMode != null ? tlogMode : TlogMode.AUTO;
+    }
+
+    public boolean isTransitEnabled() {
+        return transitEnabled;
+    }
+
+    @DataBoundSetter
+    public void setTransitEnabled(boolean transitEnabled) {
+        this.transitEnabled = transitEnabled;
+    }
+
+    public String getVaultAddr() {
+        return vaultAddr;
+    }
+
+    @DataBoundSetter
+    public void setVaultAddr(String vaultAddr) {
+        this.vaultAddr = Util.fixNull(vaultAddr).trim().replaceAll("/+$", "");
+    }
+
+    public String getTransitPath() {
+        return transitPath;
+    }
+
+    @DataBoundSetter
+    public void setTransitPath(String transitPath) {
+        String v = Util.fixEmptyAndTrim(transitPath);
+        this.transitPath = v != null ? v.replaceAll("^/+|/+$", "") : "transit";
+    }
+
+    public String getTransitKey() {
+        return transitKey;
+    }
+
+    @DataBoundSetter
+    public void setTransitKey(String transitKey) {
+        String v = Util.fixEmptyAndTrim(transitKey);
+        this.transitKey = v != null ? v : "cosign";
+    }
+
+    public String getAuthPath() {
+        return authPath;
+    }
+
+    @DataBoundSetter
+    public void setAuthPath(String authPath) {
+        String v = Util.fixEmptyAndTrim(authPath);
+        this.authPath = v != null ? v.replaceAll("^/+|/+$", "") : "auth/approle";
+    }
+
+    public String getRoleId() {
+        return roleId;
+    }
+
+    @DataBoundSetter
+    public void setRoleId(String roleId) {
+        this.roleId = Util.fixNull(roleId).trim();
+    }
+
+    public String getSecretIdCredentialsId() {
+        return secretIdCredentialsId;
+    }
+
+    @DataBoundSetter
+    public void setSecretIdCredentialsId(String secretIdCredentialsId) {
+        this.secretIdCredentialsId = Util.fixNull(secretIdCredentialsId).trim();
+    }
+
+    @POST
+    public ListBoxModel doFillSecretIdCredentialsIdItems(@QueryParameter String secretIdCredentialsId) {
+        if (!Jenkins.get().hasPermission(Jenkins.ADMINISTER)) {
+            return new com.cloudbees.plugins.credentials.common.StandardListBoxModel()
+                    .includeCurrentValue(secretIdCredentialsId);
+        }
+        return new com.cloudbees.plugins.credentials.common.StandardListBoxModel()
+                .includeEmptyValue()
+                .includeAs(
+                        hudson.security.ACL.SYSTEM2,
+                        Jenkins.get(),
+                        org.jenkinsci.plugins.plaincredentials.StringCredentials.class)
+                .includeCurrentValue(secretIdCredentialsId);
     }
 
     public ListBoxModel doFillTlogModeItems() {
