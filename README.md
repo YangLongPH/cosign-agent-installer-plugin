@@ -37,6 +37,42 @@ $JENKINS_HOME/cosign-agent-installer/<ver>/  ──channel──▶  <root>/tool
 - A manual install at the same layout (`<root>/tools/cosign/<ver>/cosign` with the same sha256) is adopted as-is;
   only the wrapper is rewritten (old one kept as `cosign.bak-*`).
 
+## Signing key in Vault / OpenBao transit (optional, off by default)
+
+Instead of a private-key file credential, keep the key in a transit engine: it is created there, cannot be exported,
+and cosign only sends digests to `transit/sign/<key>`. Every signature is in the Vault audit log.
+
+```groovy
+withCosignTransit {                       // or withCosignTransit(key: 'release', credentialsId: 'other-secret-id')
+  sh 'cosign sign --key "$COSIGN_KEY" --yes "$IMAGE@$DIGEST"'
+}
+sh 'cosign verify --key cosign.pub "$IMAGE@$DIGEST"'   // verify needs only the public key
+```
+
+- The **controller** logs in with AppRole (`role_id` in the config, `secret_id` as a *Secret text* credential), so the
+  secret_id never reaches the agent. The block gets `VAULT_ADDR`, `VAULT_TOKEN` (masked in the log),
+  `TRANSIT_SECRET_ENGINE_PATH` and `COSIGN_KEY=hashivault://<key>`; the token is revoked when the block ends, also on failure.
+- Disabled until *Signing key in Vault/OpenBao transit* is ticked; the step then fails with a clear message.
+
+Vault / OpenBao side:
+
+```sh
+bao secrets enable transit
+bao auth enable approle
+bao policy write jenkins-cosign - <<'P'
+path "transit/sign/cosign"   { capabilities = ["update"] }
+path "transit/sign/cosign/*" { capabilities = ["update"] }
+path "transit/keys/cosign"   { capabilities = ["read"] }
+P
+bao write auth/approle/role/jenkins-cosign token_policies=jenkins-cosign token_ttl=10m token_max_ttl=30m
+VAULT_ADDR=... VAULT_TOKEN=<admin> cosign generate-key-pair --kms hashivault://cosign   # writes cosign.pub
+bao read -field=role_id auth/approle/role/jenkins-cosign/role-id
+bao write -f -field=secret_id auth/approle/role/jenkins-cosign/secret-id               # → Jenkins secret text
+```
+
+Tested end to end against OpenBao 2.7 + cosign v3.1.7 (`CosignTransitStepTest#realOpenBaoSignAndVerify`,
+runs when `COSIGN_E2E_BIN`, `BAO_E2E_ADDR`, `BAO_E2E_ROLE_ID`, `BAO_E2E_SECRET_ID`, `BAO_E2E_KEY` are set).
+
 ## Install
 
 Download `cosign-agent-installer.hpi` from [Releases](../../releases) → *Manage Jenkins → Plugins → Advanced → Deploy plugin*,
@@ -51,6 +87,7 @@ unclassified:
     checksums: |
       51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe  cosign-linux-amd64
     tlogMode: OFFLINE
+    transitEnabled: false        # true + vaultAddr/roleId/secretIdCredentialsId/transitKey to use withCosignTransit
 ```
 
 ## Build

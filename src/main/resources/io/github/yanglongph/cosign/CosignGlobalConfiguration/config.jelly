@@ -1,5 +1,5 @@
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:c="/lib/credentials">
   <f:section title="Cosign Agent Installer">
     <f:entry field="enabled" title="Install cosign on agents">
       <f:checkbox default="true"/>
@@ -28,5 +28,25 @@
     <f:entry field="noProxy" title="NO_PROXY for cosign">
       <f:textbox/>
     </f:entry>
+    <f:optionalBlock field="transitEnabled" inline="true" title="Signing key in Vault/OpenBao transit (withCosignTransit step)">
+      <f:entry field="vaultAddr" title="Vault/OpenBao address" description="e.g. https://secrets.example.com:8200 (reached by the controller and the agents).">
+        <f:textbox/>
+      </f:entry>
+      <f:entry field="transitPath" title="Transit mount path">
+        <f:textbox default="transit"/>
+      </f:entry>
+      <f:entry field="transitKey" title="Default transit key" description="COSIGN_KEY=hashivault://&lt;key&gt;">
+        <f:textbox default="cosign"/>
+      </f:entry>
+      <f:entry field="authPath" title="AppRole auth path">
+        <f:textbox default="auth/approle"/>
+      </f:entry>
+      <f:entry field="roleId" title="AppRole role_id">
+        <f:textbox/>
+      </f:entry>
+      <f:entry field="secretIdCredentialsId" title="AppRole secret_id (secret text credential)">
+        <c:select/>
+      </f:entry>
+    </f:optionalBlock>
   </f:section>
 </j:jelly>
