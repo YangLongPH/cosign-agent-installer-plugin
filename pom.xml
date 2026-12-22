@@ -56,6 +56,8 @@
     <dependency>
       <groupId>org.jenkins-ci.plugins</groupId>
       <artifactId>credentials</artifactId>
+      <!-- lowest version needed; newer one from the BOM would force upgrading credentials on the controller -->
+      <version>1453.v9b_a_29777a_b_fd</version>
     </dependency>
     <dependency>
       <groupId>org.jenkins-ci.plugins</groupId>
